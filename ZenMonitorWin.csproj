@@ -10,7 +10,7 @@
     <AssemblyName>ZenMonitorWin</AssemblyName>
     <RootNamespace>ZenMonitorWin</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>ZenMonitor Win</Product>
     <Description>Windows 托盘 AI 用量监控（参考 Zenmonitor）</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

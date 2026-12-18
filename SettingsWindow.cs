@@ -16,6 +16,7 @@ public sealed class SettingsWindow : Window
     private readonly Dictionary<string, TextBox> _keyBoxes = new();
     private readonly Dictionary<string, ComboBox> _regionBoxes = new();
     private readonly Dictionary<string, ComboBox> _multBoxes = new();
+    private readonly Dictionary<string, CheckBox> _showBoxes = new();
     private readonly ComboBox _intervalBox;
     private readonly CheckBox _autoStartBox;
     private List<string> _order;
@@ -93,7 +94,7 @@ public sealed class SettingsWindow : Window
     private void RebuildCards()
     {
         _cards.Children.Clear();
-        _keyBoxes.Clear(); _regionBoxes.Clear(); _multBoxes.Clear();
+        _keyBoxes.Clear(); _regionBoxes.Clear(); _multBoxes.Clear(); _showBoxes.Clear();
 
         for (int i = 0; i < _order.Count; i++)
         {
@@ -114,6 +115,16 @@ public sealed class SettingsWindow : Window
             var name = Ui.Text(src.DisplayName, 13, Ui.TextPrimary, true);
             Grid.SetColumn(name, 1); head.Children.Add(name);
             var movePanel = new StackPanel { Orientation = Orientation.Horizontal };
+            var showBox = new CheckBox
+            {
+                Content = Ui.Text("显示", 11.5, Ui.TextSecondary),
+                IsChecked = !sc.Hidden,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0),
+                FontFamily = Ui.Font,
+            };
+            _showBoxes[id] = showBox;
+            movePanel.Children.Add(showBox);
             int idx = i;
             var up = Ui.FlatButton("↑", () => { if (idx > 0) { (_order[idx], _order[idx - 1]) = (_order[idx - 1], _order[idx]); StashEdits(); RebuildCards(); } }, 12);
             var down = Ui.FlatButton("↓", () => { if (idx < _order.Count - 1) { (_order[idx], _order[idx + 1]) = (_order[idx + 1], _order[idx]); StashEdits(); RebuildCards(); } }, 12);
@@ -163,14 +174,18 @@ public sealed class SettingsWindow : Window
             optRow.Children.Add(multBox);
             stack.Children.Add(optRow);
 
-            _cards.Children.Add(new Border
+            var card = new Border
             {
                 Background = Ui.CardBg,
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(12, 10, 12, 12),
                 Margin = new Thickness(0, 0, 0, 8),
                 Child = stack,
-            });
+                Opacity = showBox.IsChecked == true ? 1 : 0.55,
+            };
+            showBox.Checked += (_, _) => card.Opacity = 1;
+            showBox.Unchecked += (_, _) => card.Opacity = 0.55;
+            _cards.Children.Add(card);
         }
 
         BuildCustomSection();
@@ -223,6 +238,16 @@ public sealed class SettingsWindow : Window
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal };
             var capturedId = id;
+            var showBox = new CheckBox
+            {
+                Content = Ui.Text("显示", 11.5, Ui.TextSecondary),
+                IsChecked = !_app.Config.Get(id).Hidden,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0),
+                FontFamily = Ui.Font,
+            };
+            _showBoxes[id] = showBox;
+            btns.Children.Add(showBox);
             btns.Children.Add(Ui.FlatButton("编辑", () =>
             {
                 var dlg = new CustomApiDialog(_app, capturedId) { Owner = this };
@@ -237,14 +262,18 @@ public sealed class SettingsWindow : Window
             }, 11.5));
             Grid.SetColumn(btns, 2); row.Children.Add(btns);
 
-            _cards.Children.Add(new Border
+            var customCard = new Border
             {
                 Background = Ui.CardBg,
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(12, 9, 12, 9),
                 Margin = new Thickness(0, 0, 0, 8),
                 Child = row,
-            });
+                Opacity = showBox.IsChecked == true ? 1 : 0.55,
+            };
+            showBox.Checked += (_, _) => customCard.Opacity = 1;
+            showBox.Unchecked += (_, _) => customCard.Opacity = 0.55;
+            _cards.Children.Add(customCard);
         }
     }
 
@@ -256,6 +285,7 @@ public sealed class SettingsWindow : Window
             if (box.SelectedItem is ComboBoxItem item) _app.Config.Get(id).Region = (string)item.Tag;
         foreach (var (id, box) in _multBoxes)
             if (box.SelectedItem is ComboBoxItem item) _app.Config.Get(id).Multiplier = (int)item.Tag;
+        foreach (var (id, box) in _showBoxes) _app.Config.Get(id).Hidden = box.IsChecked != true;
     }
 
     private void SaveAndClose()

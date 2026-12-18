@@ -14,6 +14,8 @@ public sealed class SourceConfig
     public string ApiKeyEnc { get; set; } = "";   // DPAPI 加密后的 Key（Base64）
     public int Multiplier { get; set; } = 1;      // 刷新倍率 ×1/×2/×4/×10
     public string Region { get; set; } = "";      // cn/intl 或域名选项（按源解释）
+    /// <summary>隐藏该供应商：面板/托盘/刷新全部跳过（内置源等效删除，可随时恢复）</summary>
+    public bool Hidden { get; set; } = false;
 
     [JsonIgnore]
     public string ApiKey

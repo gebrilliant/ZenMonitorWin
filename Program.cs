@@ -69,6 +69,9 @@ public sealed class App : System.Windows.Application
     public IEnumerable<MonitorSource> OrderedSources() =>
         Config.SourceOrder.Where(Sources.ContainsKey).Select(id => Sources[id]);
 
+    /// <summary>源是否参与展示与刷新：已填凭证且未被隐藏</summary>
+    public bool IsVisible(MonitorSource s) => s.HasKey(Config) && !Config.Get(s.Id).Hidden;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -177,7 +180,7 @@ public sealed class App : System.Windows.Application
         double worst = 0; bool anyError = false;
         foreach (var s in Sources.Values)
         {
-            if (!s.HasKey(Config)) continue;
+            if (!IsVisible(s)) continue;
             if (s.Snapshot != null && !s.Snapshot.IsBalance)
                 worst = Math.Max(worst, s.Snapshot.Windows.Count > 0 ? s.Snapshot.Windows.Max(w => w.Pct) : 0);
             if (s.LastError != null) anyError = true;
@@ -212,7 +215,7 @@ public sealed class App : System.Windows.Application
         var parts = new List<string>();
         foreach (var s in OrderedSources())
         {
-            if (!s.HasKey(Config) || s.Snapshot == null) continue;
+            if (!IsVisible(s) || s.Snapshot == null) continue;
             var snap = s.Snapshot;
             if (snap.IsBalance) parts.Add($"{s.DisplayName} {snap.CurrencySymbol}{snap.TotalText}");
             else if (snap.Windows.Count > 0)
@@ -262,7 +265,7 @@ public sealed class App : System.Windows.Application
         SyncCustomSources();
         _nextDue.Clear();
         foreach (var s in Sources.Values)
-            if (!s.HasKey(Config)) s.Invalidate();
+            if (!IsVisible(s)) s.Invalidate();
         OnSourceChanged();
         _ = RefreshAllAsync(force: true);
     }
@@ -281,7 +284,7 @@ public sealed class App : System.Windows.Application
         var now = DateTime.Now;
         foreach (var s in OrderedSources())
         {
-            if (!s.HasKey(Config)) continue;
+            if (!IsVisible(s)) continue;
             if (!_nextDue.TryGetValue(s.Id, out var due)) due = DateTime.MinValue;
             if (now < due) continue;
             var period = TimeSpan.FromSeconds(Config.RefreshSeconds * Math.Max(1, Config.Get(s.Id).Multiplier));
@@ -292,7 +295,7 @@ public sealed class App : System.Windows.Application
 
     public async Task RefreshAllAsync(bool force)
     {
-        var tasks = OrderedSources().Where(s => s.HasKey(Config)).Select(s => s.FetchAsync(Config));
+        var tasks = OrderedSources().Where(IsVisible).Select(s => s.FetchAsync(Config));
         await Task.WhenAll(tasks);
         if (force)
         {

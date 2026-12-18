@@ -110,7 +110,7 @@ public sealed class PopupPanel : Window
     public void RebuildCards()
     {
         _cards.Children.Clear();
-        var sources = _app.OrderedSources().Where(s => s.HasKey(_app.Config)).ToList();
+        var sources = _app.OrderedSources().Where(_app.IsVisible).ToList();
         if (sources.Count == 0)
         {
             var hint = Ui.Text("尚未配置任何监控源\n点击下方「设置」填入 API Key 即可启用", 12.5, Ui.TextFaint);
