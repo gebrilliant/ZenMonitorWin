@@ -1,0 +1,17 @@
+# 构建产物
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+
+# 本地预览截图（含真实账户用量数据，不公开）
+preview.png
+airouter_preview.png
+xing_preview.png
+*_preview.png
+selftest*.png
+
+# 本地配置与缓存（密钥仅存本机，绝不入库）
+*.local.json
